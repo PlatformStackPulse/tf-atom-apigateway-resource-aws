@@ -3,9 +3,37 @@
 [![CI](https://github.com/PlatformStackPulse/tf-atom-apigateway-resource-aws/actions/workflows/ci.yml/badge.svg)](https://github.com/PlatformStackPulse/tf-atom-apigateway-resource-aws/actions/workflows/ci.yml)
 ![Terraform](https://img.shields.io/badge/terraform-%3E%3D1.6.0-blueviolet)
 
-## Purpose
+Terraform atom module that creates a single AWS API Gateway (REST) resource — one
+path segment (e.g. `users`, `{id}`) attached to a parent resource on a REST API.
+Naming/identity is driven by the [tf-label](https://github.com/PlatformStackPulse/tf-label)
+convention, and the whole module can be toggled off with a single `enabled` flag.
 
-Terraform atom: AWS API Gateway Resource - creates an API resource path.
+## Features
+
+- Creates one `aws_api_gateway_resource` for a given `rest_api_id` and `parent_id`.
+- Supports both static path parts (`users`) and path parameters (`{id}`).
+- `enabled = false` toggle creates zero resources (safe conditional include).
+- Input validation: `rest_api_id`, `parent_id`, and `path_part` must be non-empty.
+- Standard tf-label context inputs (`namespace`, `stage`, `name`, `tags`, …).
+- Outputs the resource `id` and full `path` for wiring methods/integrations downstream.
+
+## Usage
+
+```hcl
+module "users_resource" {
+  source = "git::https://github.com/PlatformStackPulse/tf-atom-apigateway-resource-aws.git?ref=v1.0.0"
+
+  # tf-label identity
+  namespace = "eg"
+  stage     = "prod"
+  name      = "users"
+
+  # required inputs
+  rest_api_id = aws_api_gateway_rest_api.this.id
+  parent_id   = aws_api_gateway_rest_api.this.root_resource_id
+  path_part   = "users"
+}
+```
 
 ## Module Documentation
 
@@ -68,3 +96,21 @@ Terraform atom: AWS API Gateway Resource - creates an API resource path.
 | <a name="output_id"></a> [id](#output\_id) | ID of the API Gateway resource |
 | <a name="output_path"></a> [path](#output\_path) | Full path of the resource |
 <!-- END_TF_DOCS -->
+
+## Tests
+
+Unit tests use the native `terraform test` framework with a **mock AWS provider**
+(no real AWS calls, no credentials required). They assert on plan-known values:
+the resource count, input pass-throughs, and the `enabled` toggle behaviour.
+
+```bash
+# Unit tests (mock provider — no AWS credentials)
+terraform init -backend=false
+terraform test -test-directory=tests/unit
+
+# via Makefile
+make test-unit
+```
+
+Integration tests (which provision real resources and require AWS credentials)
+live under `tests/integration` and run with `terraform test -test-directory=tests/integration`.
