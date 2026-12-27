@@ -27,7 +27,7 @@ convention, and the whole module can be toggled off with a single `enabled` flag
 
 ```hcl
 module "users_resource" {
-  source = "git::https://github.com/PlatformStackPulse/tf-atom-apigateway-resource-aws.git?ref=v1.0.0"
+  source = "git::https://github.com/PlatformStackPulse/tf-atom-apigateway-resource-aws.git?ref=v1.1.0"
 
   # tf-label identity
   namespace = "eg"
